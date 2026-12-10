@@ -1,0 +1,21 @@
+/* Personal overrides for the Bootstrap professional pages. */
+
+.home-hero {
+  min-height: 420px;
+  display: flex;
+  align-items: center;
+  background:
+    linear-gradient(90deg, rgb(8 24 40 / 78%), rgb(8 24 40 / 30%)),
+    url('../images/toronto photo.jpg') center 56% / cover no-repeat;
+}
+
+.home-intro { max-width: 700px; }
+.social-icon { width: 36px; height: 36px; object-fit: contain; }
+.social-icon:hover { opacity: .8; }
+.resume-page { max-width: 960px; }
+.resume-heading p { max-width: 650px; }
+.resume-section .entry-date { display: block; color: #63727b; font-size: .92rem; }
+
+@media (max-width: 576px) {
+  .home-hero { min-height: 350px; }
+}

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Play Dylan Garcia's Toronto trivia challenge.">
+  <title>Toronto Trivia Challenge | Dylan Garcia</title>
+  <style>
+    :root { color-scheme: light; font-family: Arial, Helvetica, sans-serif; color: #1b303c; background: #eef3f4; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; line-height: 1.6; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 17px max(22px, calc((100vw - 900px) / 2)); background: #fff; border-bottom: 1px solid #d8e3e5; }
+    header a { color: #15566a; font-weight: 700; text-decoration: none; }
+    main { width: min(100% - 32px, 760px); margin: 56px auto; }
+    .eyebrow { margin: 0 0 8px; color: #147d78; font-size: .78rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 0; color: #153c4b; font-size: clamp(2rem, 6vw, 3.3rem); line-height: 1.1; }
+    .intro { margin: 14px 0 24px; color: #526974; }
+    .game-card { padding: clamp(22px, 5vw, 38px); background: #fff; border: 1px solid #d6e1e4; border-radius: 12px; box-shadow: 0 14px 36px #18374312; }
+    .status-row { display: flex; justify-content: space-between; gap: 15px; margin-bottom: 14px; color: #526974; font-size: .92rem; font-weight: 700; }
+    .progress-track { height: 9px; overflow: hidden; background: #e6edef; border-radius: 8px; }
+    .progress-bar { width: 0; height: 100%; background: #16857e; transition: width .25s ease; }
+    #question { margin: 25px 0 18px; font-size: 1.35rem; line-height: 1.35; }
+    .answers { display: grid; gap: 10px; }
+    .answer { width: 100%; padding: 13px 15px; color: #203640; background: #f7f9f9; border: 1px solid #d5e1e4; border-radius: 7px; font: inherit; text-align: left; cursor: pointer; }
+    .answer:hover:not(:disabled), .answer:focus-visible { background: #e9f4f2; border-color: #16857e; outline: 2px solid transparent; }
+    .answer:disabled { cursor: default; }
+    .answer.correct { color: #155b42; background: #e5f5ed; border-color: #56a77f; }
+    .answer.incorrect { color: #853b32; background: #fff0ed; border-color: #d58a7c; }
+    .feedback { min-height: 30px; margin: 14px 0 0; font-weight: 700; }
+    .controls { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 18px; }
+    .small-note { margin: 0; color: #687c85; font-size: .87rem; }
+    .action { min-height: 44px; padding: 10px 17px; color: white; background: #147d78; border: 0; border-radius: 6px; font: inherit; font-weight: 700; cursor: pointer; }
+    .action:hover { background: #0d625f; }
+    .action:focus-visible { outline: 3px solid #f0b64a; outline-offset: 3px; }
+    .result { text-align: center; }
+    .result h2 { color: #153c4b; font-size: 2rem; }
+    footer { padding: 22px; color: #647780; text-align: center; font-size: .9rem; }
+    @media (max-width: 520px) { header { align-items: flex-start; flex-direction: column; } .controls { align-items: flex-start; flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="index.html">Dylan Garcia</a>
+    <nav aria-label="Main navigation"><a href="aboutmyhome.html"> Home</a> &nbsp; <a href="resume.html">Resume</a></nav>
+  </header>
+  <main>
+    <p class="eyebrow">A quick hometown challenge</p>
+    <h1>Toronto Trivia</h1>
+    <p class="intro">Answer five questions about Toronto. Build a streak for bonus points and try to beat your best score.</p>
+    <section class="game-card" aria-label="Toronto trivia game">
+      <div id="game-content" aria-live="polite"></div>
+    </section>
+  </main>
+  <footer><a href="aboutmyhome.html">Back to Home</a> · Dylan Garcia</footer>
+  <script>
+    const questions = [
+      { question: "Which body of water borders Toronto to the south?", choices: ["Lake Ontario", "Lake Erie", "Lake Huron", "Lake Superior"], answer: 0 },
+      { question: "What is the name of Toronto's famous island park chain?", choices: ["Thousand Islands", "Toronto Islands", "Georgian Islands", "Prince Edward Islands"], answer: 1 },
+      { question: "Which tower is a well-known part of Toronto's skyline?", choices: ["CN Tower", "Skylon Tower", "Space Needle", "Calgary Tower"], answer: 0 },
+      { question: "What is Toronto's professional baseball team called?", choices: ["Toronto Raptors", "Toronto Maple Leafs", "Toronto Blue Jays", "Toronto Argonauts"], answer: 2 },
+      { question: "Toronto is the capital of which Canadian province?", choices: ["Quebec", "Alberta", "British Columbia", "Ontario"], answer: 3 }
+    ];
+    const game = document.getElementById("game-content");
+    let order = [];
+    let position = 0;
+    let score = 0;
+    let streak = 0;
+    let locked = false;
+    let best = Number(localStorage.getItem("torontoTriviaBest") || 0);
+
+    function startGame() {
+      order = questions.map((_, index) => index).sort(() => Math.random() - 0.5);
+      position = 0;
+      score = 0;
+      streak = 0;
+      locked = false;
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      locked = false;
+      const q = questions[order[position]];
+      const percent = (position / questions.length) * 100;
+      game.innerHTML = `<div class="status-row"><span>Question ${position + 1} of ${questions.length}</span><span>Score: ${score} | Best: ${best}</span></div>
+        <div class="progress-track" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${position}"><div class="progress-bar" style="width:${percent}%"></div></div>
+        <h2 id="question">${q.question}</h2>
+        <div class="answers">${q.choices.map((choice, i) => `<button class="answer" type="button" data-choice="${i}">${choice}</button>`).join("")}</div>
+        <p class="feedback" id="feedback" aria-live="polite"></p>
+        <div class="controls"><p class="small-note">Correct answer: 10 points. Each consecutive correct answer adds a 5 point streak bonus.</p><button class="action" id="next" type="button" hidden>${position === questions.length - 1 ? "See results" : "Next question"}</button></div>`;
+      game.querySelectorAll(".answer").forEach(button => button.addEventListener("click", () => chooseAnswer(Number(button.dataset.choice))));
+      document.getElementById("next").addEventListener("click", () => {
+        position++;
+        if (position < questions.length) renderQuestion();
+        else renderResults();
+      });
+    }
+
+    function chooseAnswer(choice) {
+      if (locked) return;
+      locked = true;
+      const q = questions[order[position]];
+      const buttons = [...game.querySelectorAll(".answer")];
+      buttons.forEach(button => button.disabled = true);
+      const feedback = document.getElementById("feedback");
+      if (choice === q.answer) {
+        streak++;
+        const points = 10 + (streak - 1) * 5;
+        score += points;
+        buttons[choice].classList.add("correct");
+        feedback.textContent = `Correct! +${points} points${streak > 1 ? ` (${streak} in a row!)` : ""}`;
+        feedback.style.color = "#155b42";
+      } else {
+        streak = 0;
+        buttons[choice].classList.add("incorrect");
+        buttons[q.answer].classList.add("correct");
+        feedback.textContent = `Not quite. The answer is ${q.choices[q.answer]}.`;
+        feedback.style.color = "#853b32";
+      }
+      document.getElementById("next").hidden = false;
+    }
+
+    function renderResults() {
+      if (score > best) {
+        best = score;
+        localStorage.setItem("torontoTriviaBest", String(best));
+      }
+      const message = score === 100 ? "Perfect round! You know Toronto inside and out." : score >= 50 ? "Nice work! You know your way around Toronto." : "Good start. Play again and build a longer streak.";
+      game.innerHTML = `<div class="result"><p class="eyebrow">Round complete</p><h2>You scored ${score} points</h2><p>${message}</p><p>Your best score: <strong>${best}</strong></p><button class="action" id="restart" type="button">Play again</button></div>`;
+      document.getElementById("restart").addEventListener("click", startGame);
+    }
+
+    startGame();
+  </script>
+</body>
+</html>
